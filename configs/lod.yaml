@@ -1,0 +1,27 @@
+scenario: ecology
+version: 1
+world: { time: fixed, dt: 0.016, maxStepsPerFrame: 5, seed: 42, deterministic: true }
+components:
+  Position: { x: f32, y: f32 }
+  Velocity: { x: f32, y: f32 }
+  Species:  { kind: u8, energy: f32 }
+  Lod:      { level: u8 }
+entities:
+  - { archetype: [Position, Velocity, Species, Lod], count: 300, spawn: { kind: 1, energy: [60, 90], speed: 1.2 } }
+  - { archetype: [Position, Velocity, Species, Lod], count: 40, spawn: { kind: 2, energy: [90, 120], speed: 1.8 } }
+  - { archetype: [Position, Species, Lod], count: 600, spawn: { kind: 0, energy: 10 } }
+systems:
+  - { id: assign, plugin: lod.assign, reads: [Position], writes: [Lod] }
+  - { id: integrate, plugin: builtin.integrate, reads: [Velocity, Lod], writes: [Position] }
+  - { id: forage, plugin: eco.forage, reads: [Position, Species, Lod], writes: [Species] }
+  - { id: predation, plugin: eco.predation, reads: [Position, Species, Lod], writes: [Species] }
+  - { id: metabolism, plugin: eco.metabolism, reads: [Species, Lod], writes: [Species] }
+  - { id: reproduce, plugin: eco.reproduce, reads: [Species, Lod], writes: [Species] }
+  - { id: regrow, plugin: eco.regrow, reads: [Species], writes: [Species] }
+  - { id: metrics, plugin: builtin.metrics, reads: [Species], writes: [] }
+rules:
+  - when: "Species.kind == 1 and Species.energy > 85"
+    then: { spawn: 1, cost: 45 }
+  - when: "Species.kind == 2 and Species.energy > 130"
+    then: { spawn: 1, cost: 70 }
+outputs: { metrics: [grass, rabbit, fox, avg_energy], interval: 1s, format: csv }

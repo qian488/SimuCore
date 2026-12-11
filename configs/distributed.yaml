@@ -1,0 +1,17 @@
+scenario: distributed
+version: 1
+world: { time: fixed, dt: 0.016, maxStepsPerFrame: 5, seed: 3, deterministic: true }
+components:
+  Position:       { x: f32, y: f32 }
+  Velocity:       { x: f32, y: f32 }
+  Ownership:      { node: u8 }
+  AuthorityState: { transfers: u32 }
+entities:
+  - { archetype: [Position, Velocity, Ownership], count: 90, spawn: {} }
+systems:
+  - { id: drift, plugin: dist.drift, reads: [Velocity], writes: [Position] }
+  - { id: route, plugin: dist.route, reads: [Position, Ownership], writes: [Ownership] }
+  - { id: apply, plugin: dist.apply, reads: [AuthorityState], writes: [Ownership, AuthorityState] }
+  - { id: metrics, plugin: dist.metrics, reads: [Ownership], writes: [] }
+rules: []
+outputs: { metrics: [node0, node1, node2, transfers], interval: 1s, format: csv }

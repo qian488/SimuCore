@@ -1,0 +1,7 @@
+build/
+output/
+.workbuddy/
+*.user
+.vs/
+.vscode/
+.DS_Store

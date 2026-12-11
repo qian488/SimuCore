@@ -1,0 +1,18 @@
+scenario: physics
+version: 1
+world: { time: fixed, dt: 0.016, maxStepsPerFrame: 5, seed: 11 }
+components:
+  Position:  { x: f32, y: f32 }
+  Velocity:  { x: f32, y: f32 }
+  RigidBody: { inv_mass: f32, radius: f32 }
+  Particle:  { density: f32 }
+entities:
+  - { archetype: [Position, Velocity, RigidBody], count: 40, spawn: { radius: 1.2, restitution: 0.85 } }
+  - { archetype: [Position, Velocity, Particle], count: 180, spawn: {} }
+systems:
+  - { id: integrate, plugin: physics.integrate, reads: [Velocity], writes: [Position] }
+  - { id: rigid, plugin: physics.rigid, reads: [Position, Velocity], writes: [Position, Velocity] }
+  - { id: fluid, plugin: physics.fluid, reads: [Position], writes: [Position, Velocity] }
+  - { id: metrics, plugin: physics.metrics, reads: [Particle], writes: [] }
+rules: []
+outputs: { metrics: [bodies, particles, avg_density], interval: 1s, format: csv }
